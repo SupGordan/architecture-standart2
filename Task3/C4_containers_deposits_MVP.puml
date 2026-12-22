@@ -1,0 +1,47 @@
+@startuml C4_containers_deposits_MVP
+!include <C4/C4_Container>
+
+
+AddElementTag("new", $bgColor="#2E7D32", $borderColor="#1B5E20", $legendText="новое")
+
+Person(newc, "Новый клиент", "Заявка на сайте")
+Person(cli, "Клиент банка", "Интернет-банк")
+Person(staff, "Сотрудники банка", "Отделение, бэк-офис, кредитование")
+
+System(site, "Сайт банка", "PHP, React")
+System(cc, "Система кол-центра", "Spring Boot, PostgreSQL")
+System(sms, "СМС-шлюз", "Телеком-оператор")
+
+System_Boundary(ibb, "Интернет-банк") {
+  Container(web, "Веб-приложение", "ASP.NET MVC 4.5", "Вход клиента")
+  Container(spa, "Модуль депозитов", "React", "Ставки, заявка, СМС-код, статус", $tags="new")
+}
+
+System_Boundary(platb, "Платформа заявок на депозиты") {
+  Container(dep, "Сервис депозитов", ".NET 8", "Заявки, статусы, копия ставок, СМС-коды, уведомления, интеграция с кол-центром", $tags="new")
+  ContainerDb(depdb, "БД сервиса депозитов", "MS SQL", "Заявки, ставки, outbox", $tags="new")
+}
+
+ContainerQueue(kafka, "Kafka", "Брокер сообщений", "заявки, статусы, ставки", $tags="new")
+
+System_Boundary(absb, "АБС") {
+  Container(adp, "Адаптер интеграции", "Java", "", $tags="new")
+  ContainerDb(ora, "БД АБС", "Oracle, PL/SQL", "Ставки, заявки, депозиты, кредитный риск")
+  Container(cl, "Клиент АБС", "Delphi", "Ставки, заявки, оформление депозита")
+}
+
+Rel(newc, site, "Смотрит ставки, подаёт заявку", "HTTPS")
+Rel(cli, web, "Входит", "HTTPS")
+Rel(web, spa, "")
+Rel(site, dep, "Ставки, заявка", "HTTPS/REST")
+Rel(spa, dep, "Ставки, заявка, статус", "HTTPS/REST")
+Rel(dep, depdb, "Читает и пишет", "SQL")
+Rel(dep, cc, "Заявка, условия", "REST")
+Rel(dep, sms, "СМС-коды и уведомления", "API шлюза")
+Rel(dep, kafka, "Заявки; статусы и ставки", "Kafka")
+Rel(adp, kafka, "Читает заявки; публикует статусы и ставки", "Kafka")
+Rel(adp, ora, "Вызывает", "")
+Rel(cl, ora, "Работает с данными", "SQL*Net")
+Rel(staff, cl, "Оформляет депозит, ведёт ставки")
+
+@enduml

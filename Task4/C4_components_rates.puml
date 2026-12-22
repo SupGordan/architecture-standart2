@@ -1,0 +1,27 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+LAYOUT_LEFT_RIGHT()
+
+System(abs, "АБС", "Мастер-система ставок")
+ContainerQueue(topic, "deposit.rates.public", "Kafka", "Публичный прайс-лист")
+
+Container_Boundary(adapter, "Адаптер кол-центра") {
+  Component(push, "Передача ставок", ".NET 8", "Отправляет прайс-лист")
+}
+Container_Boundary(export, "Сервис выгрузки ставок") {
+  Component(build, "Формирование файлов", ".NET 8", "CSV по изменению и по расписанию")
+  Component(send, "Отправка на SFTP", ".NET 8", "Повторы, журнал, оповещения")
+}
+
+System(cc, "Система кол-центра банка", "Экран ставок")
+System(sftp, "SFTP-сервер банка", "Файлы со ставками")
+System_Ext(partner, "Партнёрский кол-центр", "Экран ставок")
+
+Rel(abs, topic, "Публикует ставки")
+Rel(push, topic, "Читает")
+Rel(push, cc, "Передаёт ставки", "REST")
+Rel(build, topic, "Читает")
+Rel(build, send, "Передаёт файлы")
+Rel(send, sftp, "Выгружает", "SFTP")
+Rel(partner, sftp, "Забирает файлы", "SFTP")
+@enduml
