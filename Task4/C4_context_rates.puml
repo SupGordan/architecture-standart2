@@ -1,0 +1,25 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(bo, "Менеджер бэк-офиса депозитов", "Ведёт и утверждает ставки")
+System(abs, "АБС", "Мастер-система ставок по депозитам")
+System(platform, "Платформа онлайн-депозитов", "Доставляет публичные ставки получателям")
+System(cc, "Система кол-центра банка", "Показывает ставки менеджерам")
+System(sftp, "SFTP-сервер банка (DMZ)", "Файлы со ставками для партнёра")
+System_Ext(partner, "Система партнёрского кол-центра", "Загружает файлы, показывает ставки операторам")
+Person(ccm, "Менеджер кол-центра банка")
+Person_Ext(op, "Оператор партнёрского кол-центра")
+Person_Ext(client, "Клиент", "Уточняет ставки и условия по телефону")
+
+Rel(bo, abs, "Ведёт ставки")
+Rel(abs, platform, "Публикует публичные ставки", "Kafka")
+Rel(platform, cc, "Передаёт ставки", "REST/HTTPS")
+Rel(platform, sftp, "Выгружает файлы", "SFTP")
+Rel(partner, sftp, "Забирает файлы", "SFTP, SSH-ключ")
+Rel(ccm, cc, "Смотрит ставки")
+Rel(op, partner, "Смотрит ставки")
+Rel(client, ccm, "Звонит", "телефон")
+Rel(client, op, "Звонит", "телефон")
+
+
+@enduml
